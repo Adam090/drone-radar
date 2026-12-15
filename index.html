@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spotting a small drone in radar noise</title>
+<meta name="claude:search" content="An interactive probability and statistics project page about radar detection of small drones. Visitors set the false-alarm rate, signal-to-noise ratio, pulses averaged, M-of-N track rule and added noise, and see detection probability, Bayes alarm reliability and charts update. Cobalt title strip, white datasheet panels and a dark radar scope illustration, like a detection theory explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0c10,#e7eaf4);--mut:light-dark(#4a5064,#9aa3bd);--zone:light-dark(#eef2ff,#121a33);--line:light-dark(#cdd5f0,#27314f);--co:#1240e0;--coi:light-dark(#1240e0,#7d98ff);--bad:light-dark(#d4352b,#ff6f63);--grey:light-dark(#b9bdc9,#4a5168)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.2vw,32px)}h3{font-size:18px}
+p{margin:0 0 .9em;max-width:68ch}
+a{color:var(--coi)}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.strip{background:var(--co);color:#fff;padding:12px max(5vw,16px);font:500 15px/1.4 "Space Grotesk",Inter,sans-serif}
+.strip .in{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,48px);align-items:center}
+.lead{font-size:18px;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:20px 0}
+.kpi{background:var(--bg);padding:12px 14px}
+.kpi b{display:block;font:600 30px/1.1 "Space Grotesk",Inter,sans-serif;color:var(--coi)}
+.kpi span{font-size:14px;color:var(--mut)}
+.nav{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:15px}
+.zone{background:var(--zone)}
+.mod{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.tag{font-size:14px;color:var(--mut);margin-bottom:6px}
+.panel{background:var(--bg);border:1px solid var(--line);padding:16px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;margin:10px 0}
+.ctl label{font-size:15px}.ctl output{font:600 15px "Space Grotesk",Inter,sans-serif;text-align:right}
+.ctl input{grid-column:1/-1;width:100%;height:30px;accent-color:var(--co)}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:14px 0}
+.out div{background:var(--bg);padding:10px 12px}
+.out b{display:block;font:600 24px/1.15 "Space Grotesk",Inter,sans-serif}
+.out span{font-size:13px;color:var(--mut)}
+.bad{color:var(--bad)}.good{color:var(--coi)}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border:1px solid var(--co);background:var(--bg);color:var(--coi);cursor:pointer}
+button.pri{background:var(--co);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--coi);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+svg{display:block;width:100%;font:13px Inter,sans-serif}
+svg text{fill:var(--mut)}svg .k{fill:var(--ink)}
+.f{font-size:15px;background:var(--zone);padding:8px 12px;border-left:3px solid var(--co);margin:0 0 .9em;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600}
+.note{font-size:14px;color:var(--mut)}
+footer{border-top:1px solid var(--line)}
+@media(max-width:860px){.hero,.mod{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="strip"><div class="in"><span>IMSE 317 / BENG 364 final project</span><span>Adam</span></div></div>
+
+<header class="band"><div class="in hero">
+<div>
+<h1>Spotting a small drone in radar noise</h1>
+<p class="lead">A counter-drone radar has to decide, cell by cell, whether a faint echo is a drone or just noise. This page works through that decision with course probability: the normal and exponential distributions, expected values, the Central Limit Theorem, Bayes' theorem and the binomial distribution. Every number is computed live, and you can change the inputs.</p>
+<div class="kpis">
+<div class="kpi"><b id="k1"></b><span>chance of detecting the drone on one scan</span></div>
+<div class="kpi"><b id="k2"></b><span>false alarms per scan (20,000 cells)</span></div>
+<div class="kpi"><b id="k3"></b><span>of alarms that are a real drone</span></div>
+<div class="kpi"><b id="k4"></b><span>chance a track is confirmed (M of N)</span></div>
+</div>
+<div class="nav"><a href="#threshold">Threshold</a><a href="#pulses">Pulse integration</a><a href="#bayes">Real or false</a><a href="#track">Track confirmation</a><a href="#fluct">Flickering echo</a><a href="#noise">Added noise</a><a href="#about">About</a></div>
+</div>
+<svg id="scope" viewBox="0 0 440 470" role="img" aria-label="Radar display with one drone echo among noise">
+<defs><radialGradient id="sg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#0d2a52"/><stop offset="1" stop-color="#050c1c"/></radialGradient>
+<linearGradient id="sw" x1="0" x2="1"><stop offset="0" stop-color="#5b8cff" stop-opacity="0"/><stop offset="1" stop-color="#5b8cff" stop-opacity=".55"/></linearGradient></defs>
+<circle cx="220" cy="220" r="210" fill="#1b2233"/><circle cx="220" cy="220" r="196" fill="url(#sg)"/>
+<g fill="none" stroke="#2c4a80" stroke-width="1">
+<circle cx="220" cy="220" r="49"/><circle cx="220" cy="220" r="98"/><circle cx="220" cy="220" r="147"/>
+<line x1="24" y1="220" x2="416" y2="220"/><line x1="220" y1="24" x2="220" y2="416"/></g>
+<path id="sweep" d="M220 220 L220 24 A196 196 0 0 1 358.6 81.4 Z" fill="url(#sw)"/>
+<g id="dots"></g>
+<g transform="translate(300 128)"><circle r="7" fill="#ff6f63"/><circle r="15" fill="none" stroke="#ff6f63" stroke-width="2"/>
+<text x="20" y="5" fill="#ffd2cd" font-size="14">drone?</text></g>
+<text x="220" y="460" text-anchor="middle" fill="var(--mut)" font-size="12">Each dot is a threshold crossing; most are noise</text>
+</svg>
+</div></header>
+
+<section class="band zone" id="threshold"><div class="in mod">
+<div>
+<div class="tag">Part A · normal distribution</div>
+<h2>The detection threshold trades misses for false alarms</h2>
+<p>After the radar's matched filter, each range cell gives one number. With noise only it is N(0, 1). With a drone present it is N(d, 1), where d is the signal-to-noise ratio in amplitude units. The radar declares a detection when the value is above a threshold T.</p>
+<div class="f">P(false alarm) = P(Z &gt; T) = 1 − Φ(T)</div>
+<div class="f">P(detect) = P(Z &gt; T − d) = 1 − Φ(T − d)</div>
+<p>Radars usually fix the false-alarm probability first, because thousands of cells are tested every scan, and then set T from it. A 10⁻⁶ false-alarm rate needs T = 4.75 standard deviations. Lowering T catches more drones but floods the display with noise.</p>
+<p class="note">Simplified model: coherent detection with Gaussian noise of known power. Real systems use envelope detectors and Rayleigh or Rician statistics, but the trade-off is the same.</p>
+</div>
+<div class="panel">
+<svg id="pa" height="280" aria-label="Noise-only and drone-present distributions with the threshold"></svg>
+<div class="ctl"><label for="pfa">False-alarm probability per cell</label><output id="pfao"></output><input id="pfa" type="range" min="-8" max="-2" step="0.5" value="-6"></div>
+<div class="ctl"><label for="snr">Signal-to-noise ratio per pulse (dB)</label><output id="snro"></output><input id="snr" type="range" min="-10" max="12" step="0.5" value="3"></div>
+<div class="out"><div><b id="aT"></b><span>threshold T (σ)</span></div><div><b id="ad"></b><span>d after integration</span></div><div><b id="aP" class="good"></b><span>P(detect)</span></div></div>
+</div>
+</div></section>
+
+<section class="band" id="pulses"><div class="in mod">
+<div>
+<div class="tag">Part B · distribution of the sample mean (Central Limit Theorem)</div>
+<h2>Averaging pulses pulls the drone out of the noise</h2>
+<p>A small drone gives a weak echo, so the radar averages n pulses from the same cell. The mean of n noise samples has standard deviation σ/√n while the drone's echo stays the same, so the effective d grows by √n. In decibels that is an integration gain of 10·log₁₀(n).</p>
+<div class="f">d(n) = √n · √SNR,   gain = 10·log₁₀(n) dB</div>
+<p>The CLT is what makes the threshold in Part A valid even when the noise on one pulse is not normal. The histogram uses uniform noise on each pulse, the opposite of a bell curve. After averaging a few pulses it already matches the normal curve, including in the tails, where the threshold sits.</p>
+</div>
+<div class="panel">
+<svg id="pb" height="250" aria-label="Histogram of averaged uniform noise with a normal curve"></svg>
+<div class="ctl"><label for="np">Pulses averaged n</label><output id="npo"></output><input id="np" type="range" min="1" max="64" step="1" value="16"></div>
+<svg id="pb2" height="200" aria-label="Detection probability against the number of pulses"></svg>
+<div class="out"><div><b id="bg"></b><span>integration gain</span></div><div><b id="bs"></b><span>simulated SD of the mean</span></div><div><b id="bt"></b><span>theory σ/√n</span></div></div>
+</div>
+</div></section>
+
+<section class="band zone" id="bayes"><div class="in mod">
+<div>
+<div class="tag">Part C · conditional probability and Bayes' theorem</div>
+<h2>An alarm is only as good as the false-alarm rate</h2>
+<p>A scan covers 20,000 range and angle cells, and at most one holds the drone, so the prior per cell is about 1 in 20,000. Given a detection D, the chance a drone is really there is</p>
+<div class="f">P(drone | D) = P(D | drone)P(drone) / [P(D | drone)P(drone) + P(D | no drone)P(no drone)]</div>
+<p>With a 10⁻⁶ false-alarm rate, about 98% of alarms are real. Loosen the threshold to 10⁻⁴ and the radar detects slightly more often, but two thirds of its alarms are noise. The base rate, not the sensor alone, decides how much an operator can trust a blip.</p>
+</div>
+<div class="panel">
+<svg id="pc" height="260" aria-label="Share of alarms that are real against the false-alarm probability"></svg>
+<div class="ctl"><label for="cells">Cells per scan</label><output id="cellso"></output><input id="cells" type="range" min="1000" max="100000" step="1000" value="20000"></div>
+<div class="out"><div><b id="cp" class="good"></b><span>P(drone | alarm)</span></div><div><b id="cf" class="bad"></b><span>false alarms per scan</span></div><div><b id="ch"></b><span>scans between false alarms</span></div></div>
+</div>
+</div></section>
+
+<section class="band" id="track"><div class="in mod">
+<div>
+<div class="tag">Part D · binomial distribution</div>
+<h2>Requiring M hits in N scans confirms a track</h2>
+<p>One detection is not enough to start tracking. A common rule confirms a track only if a cell gets at least M detections in N consecutive scans. If scans are independent, the number of hits is Bin(N, p), with p = P(detect) for a drone and p = P(false alarm) for noise:</p>
+<div class="f">P(confirm) = Σ C(N, k) pᵏ (1 − p)ᴺ⁻ᵏ for k = M … N</div>
+<p>The rule barely hurts the drone, because P(detect) is high, but it crushes false tracks: a 10⁻⁶ false alarm has to repeat M times. With 3 of 5, a noise track becomes about one in 10¹⁷ per cell.</p>
+</div>
+<div class="panel">
+<svg id="pd" height="240" aria-label="Number of detections of the drone in N scans"></svg>
+<div class="ctl"><label for="tn">Scans N</label><output id="tno"></output><input id="tn" type="range" min="1" max="10" step="1" value="5"></div>
+<div class="ctl"><label for="tm">Hits needed M</label><output id="tmo"></output><input id="tm" type="range" min="1" max="10" step="1" value="3"></div>
+<div class="out"><div><b id="dc" class="good"></b><span>drone track confirmed</span></div><div><b id="dfz" class="bad"></b><span>false track per cell</span></div><div><b id="dm"></b><span>expected hits E = Np</span></div></div>
+</div>
+</div></section>
+
+<section class="band zone" id="fluct"><div class="in mod">
+<div>
+<div class="tag">Part E · exponential distribution and expected values</div>
+<h2>A drone's echo flickers, and that costs detections</h2>
+<p>A small drone's radar echo is not steady. Spinning rotors and a changing aspect angle make the echo power vary from scan to scan. A standard model (Swerling case 1) treats the received power P on each scan as an exponential random variable whose mean is the steady value:</p>
+<div class="f">f(p) = (1/μ) e^(−p/μ) for p ≥ 0,   E(P) = μ = d²</div>
+<p>On average the drone returns the same power as a steady target, but the chance of detecting it is the expected value of P(detect) over that distribution, not P(detect) at the average power:</p>
+<div class="f">P(detect) = E[1 − Φ(T − √P)] = ∫ (1/μ) e^(−p/μ) [1 − Φ(T − √p)] dp</div>
+<p>Because P(detect) curves over as power grows, weak scans lose more than strong scans gain. A flickering drone is therefore harder to detect than a steady one with the same average echo, and the gap is largest exactly when the radar is working well. The button runs a Monte Carlo check of the integral.</p>
+</div>
+<div class="panel">
+<svg id="pf" height="230" aria-label="Exponential distribution of the drone echo power"></svg>
+<p class="note" id="fnote"></p>
+<svg id="pf2" height="200" aria-label="Detection probability for steady and flickering drones against average signal-to-noise ratio"></svg>
+<div class="btns"><button id="fs" class="pri">Simulate 10,000 scans</button></div>
+<div class="out"><div><b id="fq"></b><span>P(detect), steady echo</span></div><div><b id="ff" class="bad"></b><span>P(detect), flickering echo</span></div><div><b id="fm"></b><span>simulated, flickering</span></div></div>
+</div>
+</div></section>
+
+<section class="band" id="noise"><div class="in mod">
+<div>
+<div class="tag">Part F · normal distribution and variance, combined</div>
+<h2>Extra noise power cuts detection quickly</h2>
+<p>Any extra noise at the receiver, from interference or deliberate noise jamming, adds to the noise power. If it is J times the thermal noise (J/N in dB), the noise standard deviation grows by √(1 + J), and the radar keeps its false-alarm rate by scaling the threshold with it. The drone's echo does not change, so d shrinks:</p>
+<div class="f">d′ = d / √(1 + J),   P(detect) = 1 − Φ(T − d′)</div>
+<p>Even noise equal to the receiver's own (0 dB) cuts P(detect) sharply at default settings. Averaging more pulses (Part B) is one way the radar wins some of it back, which you can test with the pulse slider above.</p>
+</div>
+<div class="panel">
+<svg id="pe" height="260" aria-label="Detection probability against added noise level"></svg>
+<div class="ctl"><label for="jn">Added noise J/N (dB)</label><output id="jno"></output><input id="jn" type="range" min="-10" max="20" step="0.5" value="0"></div>
+<div class="out"><div><b id="ed"></b><span>d with added noise</span></div><div><b id="ep" class="bad"></b><span>P(detect) with added noise</span></div><div><b id="eq"></b><span>P(detect) without it</span></div></div>
+</div>
+</div></section>
+
+<section class="band zone" id="about"><div class="in mod">
+<div>
+<h2>About this project</h2>
+<p>This is my final project for IMSE 317 / BENG 364, Engineering Probability and Statistics. It applies course material to radar detection of small drones, a topic connected to [your other project, in a sentence].</p>
+<p>The model is the standard textbook one: Gaussian noise, a known signal amplitude, independent scans and a fixed false-alarm rate. Default values are illustrative and not tied to any real radar.</p>
+</div>
+<div class="scroll"><table class="stack"><thead><tr><th>Course subsection</th><th>Used in</th></tr></thead><tbody>
+<tr><td>Normal distribution</td><td>Threshold, P(false alarm), P(detect)</td></tr>
+<tr><td>Distribution of the sample mean (CLT)</td><td>Pulse integration</td></tr>
+<tr><td>Conditional probability and Bayes</td><td>Is an alarm a real drone</td></tr>
+<tr><td>Binomial distribution</td><td>M-of-N track confirmation</td></tr>
+<tr><td>Exponential distribution</td><td>Flickering drone echo</td></tr>
+<tr><td>Expected values and variance</td><td>Average detection, noise power, E = Np hits</td></tr>
+</tbody></table>
+<p class="note" style="margin-top:12px">References: Devore, Probability and Statistics for Engineering and the Sciences; Richards, Fundamentals of Radar Signal Processing; Skolnik, Introduction to Radar Systems.</p></div>
+</div></section>
+<footer class="band"><div class="in note">IMSE 317 final project · all values computed in the page from course formulas</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const erfc=x=>{const z=Math.abs(x),t=1/(1+.5*z),a=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(.37409196+t*(.09678418+t*(-.18628806+t*(.27886807+t*(-1.13520398+t*(1.48851587+t*(-.82215223+t*.17087277)))))))));return x>=0?a:2-a};
+const Q=z=>.5*erfc(z/Math.SQRT2);
+const Qinv=p=>{let lo=-10,hi=12;for(let i=0;i<80;i++){const m=(lo+hi)/2;Q(m)>p?lo=m:hi=m}return(lo+hi)/2};
+const npdf=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s))/(s*Math.sqrt(2*Math.PI));
+const lc=(n,k)=>{let s=0;for(let i=1;i<=k;i++)s+=Math.log(n-k+i)-Math.log(i);return s};
+const bpmf=(k,n,p)=>p<=0?(k==0?1:0):p>=1?(k==n?1:0):Math.exp(lc(n,k)+k*Math.log(p)+(n-k)*Math.log(1-p));
+const btail=(m,n,p)=>{let s=0;for(let k=m;k<=n;k++)s+=bpmf(k,n,p);return Math.min(1,s)};
+const pc=(v,d=1)=>(v*100).toFixed(d)+'%';
+const sci=v=>{if(v===0)return'0';if(v>=.01)return v.toPrecision(3);const e=Math.floor(Math.log10(v)),m=v/10**e;return`${m.toFixed(1)}×10<tspan dy="-6" font-size="10">${e}</tspan>`};
+const scit=v=>{if(v>=.01)return v.toPrecision(3);let e=Math.floor(Math.log10(v)),m=v/10**e;if(m>=9.95){m=1;e++}const sup={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};return`${m.toFixed(1)} × 10${String(e).split('').map(c=>sup[c]).join('')}`};
+let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const nice=(a,b,n)=>{const s=(b-a)/n,m=10**Math.floor(Math.log10(s)),r=s/m,st=(r<1.5?1:r<3?2:r<7?5:10)*m,o=[];for(let v=Math.ceil(a/st-1e-9)*st;v<=b+1e-9;v+=st)o.push(+v.toFixed(10));return o};
+function plot(svg,o){
+ const W=svg.clientWidth||600,H=+svg.getAttribute('height'),m={l:50,r:o.r||14,t:14,b:42};
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const sx=v=>m.l+(v-o.x0)/(o.x1-o.x0)*(W-m.l-m.r),sy=v=>H-m.b-(v-o.y0)/(o.y1-o.y0)*(H-m.t-m.b);
+ let s='';
+ for(const v of (o.yt||nice(o.y0,o.y1,4)))s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${sy(v)+4}" text-anchor="end">${o.yf?o.yf(v):v}</text>`;
+ for(const v of (o.xt||nice(o.x0,o.x1,Math.max(3,Math.floor((W-m.l-m.r)/80)))))s+=`<text x="${sx(v)}" y="${H-m.b+18}" text-anchor="middle">${o.xf?o.xf(v):v}</text>`;
+ s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--mut)"/><text x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle">${o.xl}</text>`;
+ svg.innerHTML=s+o.draw(sx,sy,W,H,m);
+}
+const S={};
+function state(){
+ S.pfa=10**+$('pfa').value;S.snrdb=+$('snr').value;S.n=+$('np').value;S.cells=+$('cells').value;
+ S.N=+$('tn').value;S.M=Math.min(+$('tm').value,S.N);S.jn=+$('jn').value;
+ S.T=Qinv(S.pfa);S.d=Math.sqrt(10**(S.snrdb/10))*Math.sqrt(S.n);S.pd=Q(S.T-S.d);
+ S.prior=1/S.cells;S.ppv=S.pd*S.prior/(S.pd*S.prior+S.pfa*(1-S.prior));
+ S.conf=btail(S.M,S.N,S.pd);S.ftrack=btail(S.M,S.N,S.pfa);
+ S.dj=S.d/Math.sqrt(1+10**(S.jn/10));S.pdj=Q(S.T-S.dj);
+}
+function drawA(){
+ $('pfao').textContent=scit(S.pfa);$('snro').textContent=S.snrdb.toFixed(1)+' dB';
+ $('aT').textContent=S.T.toFixed(2);$('ad').textContent=S.d.toFixed(2);$('aP').textContent=pc(S.pd);
+ const x1=Math.max(8,S.d+4);
+ plot($('pa'),{x0:-4,x1,y0:0,y1:.45,xl:'Matched-filter output (noise standard deviations)',yf:v=>v.toFixed(1),draw:(sx,sy)=>{
+  const curve=(m,lo,hi)=>{let p='';for(let i=0;i<=200;i++){const x=lo+(hi-lo)*i/200;p+=(i?'L':'M')+sx(x)+','+sy(npdf(x,m,1))}return p};
+  const fillA=(m,lo,hi,c,op)=>`<path d="${curve(m,lo,hi)} L${sx(hi)},${sy(0)} L${sx(lo)},${sy(0)} Z" fill="${c}" opacity="${op}"/>`;
+  return fillA(S.d,S.T,x1,'var(--co)',.25)+fillA(0,S.T,x1,'var(--bad)',.6)+
+  `<path d="${curve(0,-4,x1)}" fill="none" stroke="var(--mut)" stroke-width="2"/><path d="${curve(S.d,-4,x1)}" fill="none" stroke="var(--coi)" stroke-width="2.5"/>`+
+  `<text x="${sx(0)}" y="${sy(.415)}" text-anchor="middle" class="k">noise only</text><text x="${sx(S.d)}" y="${sy(.415)}" text-anchor="middle" class="k">drone present</text>`+
+  `<line x1="${sx(S.T)}" x2="${sx(S.T)}" y1="${sy(0)}" y2="${sy(.34)}" stroke="var(--ink)" stroke-dasharray="4 3"/><text x="${sx(S.T)-5}" y="${sy(.33)}" text-anchor="end" class="k">T = ${S.T.toFixed(2)}</text>`}});
+}
+function drawB(){
+ $('npo').textContent=S.n;$('bg').textContent=(10*Math.log10(S.n)).toFixed(1)+' dB';
+ seed=7;const K=4000,a=Math.sqrt(3),ms=[];for(let i=0;i<K;i++){let s=0;for(let j=0;j<S.n;j++)s+=(2*rnd()-1)*a;ms.push(s/S.n)}
+ const sd=1/Math.sqrt(S.n),mean=ms.reduce((x,y)=>x+y,0)/K,ssd=Math.sqrt(ms.reduce((x,y)=>x+(y-mean)**2,0)/K);
+ $('bs').textContent=ssd.toFixed(3);$('bt').textContent=sd.toFixed(3);
+ const lo=-4*sd,hi=4*sd,B=40,w=(hi-lo)/B,c=Array(B).fill(0);for(const v of ms){const k=Math.floor((v-lo)/w);if(k>=0&&k<B)c[k]++}
+ const ymax=Math.max(npdf(0,0,sd),...c.map(x=>x/(K*w)))*1.1;
+ plot($('pb'),{x0:lo,x1:hi,y0:0,y1:ymax,xl:'Mean of n noise samples (σ units)',xf:v=>v.toFixed(2),yf:v=>v.toFixed(1),draw:(sx,sy)=>{
+  let p='';for(let i=0;i<=120;i++){const x=lo+(hi-lo)*i/120;p+=(i?'L':'M')+sx(x)+','+sy(npdf(x,0,sd))}
+  return c.map((v,i)=>`<rect x="${sx(lo+i*w)+.5}" y="${sy(v/(K*w))}" width="${Math.max(0,sx(lo+w)-sx(lo)-1)}" height="${sy(0)-sy(v/(K*w))}" fill="var(--grey)"/>`).join('')+`<path d="${p}" fill="none" stroke="var(--coi)" stroke-width="2.5"/><text x="${sx(hi)-4}" y="${sy(ymax*.9)}" text-anchor="end" class="k">normal curve, SD 1/√n</text>`}});
+ const s1=Math.sqrt(10**(S.snrdb/10));
+ plot($('pb2'),{x0:1,x1:64,y0:0,y1:1,xl:'Pulses averaged n',yf:v=>pc(v,0),yt:[0,.5,1],draw:(sx,sy)=>{
+  let p='';for(let n=1;n<=64;n++)p+=(n>1?'L':'M')+sx(n)+','+sy(Q(S.T-s1*Math.sqrt(n)));
+  return`<path d="${p}" fill="none" stroke="var(--coi)" stroke-width="2.5"/><circle cx="${sx(S.n)}" cy="${sy(S.pd)}" r="6" fill="var(--bad)"/><text x="${sx(S.n)+(S.n>40?-10:10)}" y="${sy(S.pd)+(S.pd>.8?16:-8)}" text-anchor="${S.n>40?'end':'start'}" class="k">P(detect) ${pc(S.pd)}</text>`}});
+}
+function drawC(){
+ $('cellso').textContent=S.cells.toLocaleString('en-US');
+ $('cp').textContent=pc(S.ppv);const fa=S.pfa*S.cells;$('cf').textContent=fa<.1?fa.toFixed(3):fa.toFixed(1);
+ $('ch').textContent=fa>=1?'under 1':Math.round(1/fa).toLocaleString('en-US');
+ plot($('pc'),{x0:-8,x1:-2,y0:0,y1:1,xl:'False-alarm probability per cell',xt:[-8,-7,-6,-5,-4,-3,-2],xf:v=>`10${['⁻⁸','⁻⁷','⁻⁶','⁻⁵','⁻⁴','⁻³','⁻²'][v+8]}`,yf:v=>pc(v,0),yt:[0,.25,.5,.75,1],draw:(sx,sy)=>{
+  const s1=Math.sqrt(10**(S.snrdb/10))*Math.sqrt(S.n);let p='';
+  for(let i=0;i<=120;i++){const e=-8+6*i/120,f=10**e,pd=Q(Qinv(f)-s1),v=pd*S.prior/(pd*S.prior+f*(1-S.prior));p+=(i?'L':'M')+sx(e)+','+sy(v)}
+  const e0=Math.log10(S.pfa);
+  return`<path d="${p}" fill="none" stroke="var(--coi)" stroke-width="2.5"/><circle cx="${sx(e0)}" cy="${sy(S.ppv)}" r="6" fill="var(--bad)"/><text x="${sx(e0)+(e0>-7?-10:10)}" y="${sy(S.ppv)+(S.ppv>.5?22:-10)}" text-anchor="${e0>-7?'end':'start'}" class="k">${pc(S.ppv)} of alarms real</text>`}});
+}
+function drawD(){
+ if(+$('tm').value>S.N)$('tm').value=S.N;
+ $('tno').textContent=S.N;$('tmo').textContent=S.M;
+ $('dc').textContent=pc(S.conf);$('dfz').innerHTML=S.ftrack<1e-300?'≈ 0':scit(S.ftrack);$('dm').textContent=(S.N*S.pd).toFixed(2);
+ const ks=Array.from({length:S.N+1},(_,k)=>k);
+ plot($('pd'),{x0:-.5,x1:S.N+.5,y0:0,y1:1,xl:'Scans out of N with a detection (drone present)',xt:ks,yf:v=>pc(v,0),yt:[0,.25,.5,.75,1],draw:(sx,sy)=>{
+  const bw=Math.max(4,(sx(1)-sx(0))*.6);
+  return ks.map(k=>{const v=bpmf(k,S.N,S.pd);return`<rect x="${sx(k)-bw/2}" y="${sy(v)}" width="${bw}" height="${sy(0)-sy(v)}" fill="${k>=S.M?'var(--co)':'var(--grey)'}"/><text x="${sx(k)}" y="${sy(v)-5}" text-anchor="middle" class="k">${v>=.005?pc(v,0):''}</text>`}).join('')+`<text x="${sx(S.M)-bw/2-4}" y="${sy(.95)}" text-anchor="end">blue: confirmed (≥ ${S.M})</text>`}});
+}
+function drawE(){
+ $('jno').textContent=S.jn.toFixed(1)+' dB';$('ed').textContent=S.dj.toFixed(2);$('ep').textContent=pc(S.pdj);$('eq').textContent=pc(S.pd);
+ plot($('pe'),{x0:-10,x1:20,y0:0,y1:1,xl:'Added noise J/N (dB)',yf:v=>pc(v,0),yt:[0,.25,.5,.75,1],draw:(sx,sy)=>{
+  let p='';for(let i=0;i<=150;i++){const j=-10+30*i/150;p+=(i?'L':'M')+sx(j)+','+sy(Q(S.T-S.d/Math.sqrt(1+10**(j/10))))}
+  return`<line x1="${sx(-10)}" x2="${sx(20)}" y1="${sy(S.pd)}" y2="${sy(S.pd)}" stroke="var(--grey)" stroke-dasharray="4 3"/><text x="${sx(20)}" y="${sy(S.pd)-6}" text-anchor="end">no added noise</text><path d="${p}" fill="none" stroke="var(--coi)" stroke-width="2.5"/><circle cx="${sx(S.jn)}" cy="${sy(S.pdj)}" r="6" fill="var(--bad)"/><text x="${sx(S.jn)+(S.jn>8?-10:10)}" y="${sy(S.pdj)-8}" text-anchor="${S.jn>8?'end':'start'}" class="k">${pc(S.pdj)}</text>`}});
+}
+
+function pdFl(d){const m=d*d,K=2000;let s=0;for(let i=0;i<K;i++){const u=(i+.5)/K,p=-m*Math.log(1-u);s+=Q(S.T-Math.sqrt(p))}return s/K}
+function drawF(){
+ const m=S.d*S.d;S.pdf=pdFl(S.d);
+ $('fq').textContent=pc(S.pd);$('fnote').textContent=`Shaded: weak scans, where the echo power is below T² = ${(S.T*S.T).toFixed(1)}. They happen with probability ${pc(1-Math.exp(-S.T*S.T/(S.d*S.d)))}.`;$('ff').textContent=pc(S.pdf);
+ const x1=m*4,T2=S.T*S.T;
+ plot($('pf'),{x0:0,x1,y0:0,y1:1.05/m,xl:'Echo power P on one scan (noise power units)',xf:v=>v.toFixed(0),yf:v=>v.toFixed(3),draw:(sx,sy)=>{
+  let p='',a='';for(let i=0;i<=150;i++){const x=x1*i/150;p+=(i?'L':'M')+sx(x)+','+sy(Math.exp(-x/m)/m)}
+  for(let i=0;i<=60;i++){const x=Math.min(T2,x1)*i/60;a+=(i?'L':'M')+sx(x)+','+sy(Math.exp(-x/m)/m)}
+  return`<path d="${a} L${sx(Math.min(T2,x1))},${sy(0)} L${sx(0)},${sy(0)} Z" fill="var(--bad)" opacity=".25"/><path d="${p}" fill="none" stroke="var(--coi)" stroke-width="2.5"/><line x1="${sx(m)}" x2="${sx(m)}" y1="${sy(0)}" y2="${sy(1/m)}" stroke="var(--ink)" stroke-dasharray="4 3"/><text x="${sx(m)+6}" y="${sy(.8/m)}" class="k">mean μ = ${m.toFixed(1)}</text>`}});
+ const s1=Math.sqrt(10**(S.snrdb/10));
+ plot($('pf2'),{x0:0,x1:25,y0:0,y1:1,xl:'Average SNR after integration (dB)',yf:v=>pc(v,0),yt:[0,.5,1],draw:(sx,sy)=>{
+  let a='',b='';for(let i=0;i<=100;i++){const db=25*i/100,d=Math.sqrt(10**(db/10));a+=(i?'L':'M')+sx(db)+','+sy(Q(S.T-d));b+=(i?'L':'M')+sx(db)+','+sy(pdFl(d))}
+  const db0=20*Math.log10(S.d);
+  return`<path d="${a}" fill="none" stroke="var(--grey)" stroke-width="2.5"/><path d="${b}" fill="none" stroke="var(--coi)" stroke-width="2.5"/><text x="${sx(17)}" y="${sy(1)-5}">steady</text><text x="${sx(24)}" y="${sy(Math.min(.9,pdFl(Math.sqrt(10**2.4))))+18}" text-anchor="end" class="k">flickering</text>${db0<=25?`<line x1="${sx(db0)}" x2="${sx(db0)}" y1="${sy(0)}" y2="${sy(1)}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${sx(db0)-5}" y="${sy(.95)}" text-anchor="end">current settings</text>`:''}`}});
+}
+$('fs').onclick=()=>{seed=Math.floor(Math.random()*1e9);const m=S.d*S.d;let h=0;const K=10000;
+ for(let i=0;i<K;i++){const p=-m*Math.log(1-rnd());const u1=rnd()||1e-12,u2=rnd();const z=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);if(Math.sqrt(p)+z>S.T)h++}
+ $('fm').textContent=pc(h/K)};
+function scope(){seed=11;$('dots').innerHTML=Array.from({length:22},()=>{const r=30+rnd()*160,a=rnd()*2*Math.PI;return`<circle cx="${220+r*Math.cos(a)}" cy="${220+r*Math.sin(a)}" r="${2+rnd()*2}" fill="#7ea6ff" opacity="${.35+rnd()*.5}"/>`}).join('')}
+function all(){state();drawA();drawB();drawC();drawD();drawF();drawE();$('fm').textContent='—';
+ $('k1').textContent=pc(S.pd);const fa=S.pfa*S.cells;$('k2').textContent=fa<.1?fa.toFixed(3):fa.toFixed(1);$('k3').textContent=pc(S.ppv);$('k4').textContent=pc(S.conf)}
+['pfa','snr','np','cells','tn','tm','jn'].forEach(i=>$(i).addEventListener('input',all));
+scope();all();
+const ro=new ResizeObserver(()=>all());ro.observe($('pa'));
+}
+</script>
+</body>
+</html>
