@@ -4,66 +4,81 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spotting a small drone in radar noise</title>
-<meta name="claude:search" content="An interactive probability and statistics project page about radar detection of small drones. Visitors set the false-alarm rate, signal-to-noise ratio, pulses averaged, M-of-N track rule and added noise, and see detection probability, Bayes alarm reliability and charts update. Cobalt title strip, white datasheet panels and a dark radar scope illustration, like a detection theory explainer.">
+<meta name="claude:search" content="An interactive probability and statistics project page about radar detection of small drones. Visitors set the false-alarm rate, signal-to-noise ratio, pulses averaged, M-of-N track rule and added noise, and see detection probability, Bayes alarm reliability and charts update. Dark console theme with a faint grid, monospace readouts, phosphor-green accents and an animated radar sweep, like a signal-processing lab dashboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0c10,#e7eaf4);--mut:light-dark(#4a5064,#9aa3bd);--zone:light-dark(#eef2ff,#121a33);--line:light-dark(#cdd5f0,#27314f);--co:#1240e0;--coi:light-dark(#1240e0,#7d98ff);--bad:light-dark(#d4352b,#ff6f63);--grey:light-dark(#b9bdc9,#4a5168)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#060a10;--panel:#0b121c;--ink:#e4ecf4;--mut:#8b9bb0;--zone:#08101a;--line:#1a2938;--co:#2ee6a6;--coi:#2ee6a6;--cy:#4cc9f0;--bad:#ff5f56;--grey:#34485e;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0 0 .5em}
-h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.2vw,32px)}h3{font-size:18px}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;
+ background-image:linear-gradient(rgba(46,230,166,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(46,230,166,.035) 1px,transparent 1px);background-size:32px 32px}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0 0 .5em;letter-spacing:-.01em}
+h1{font-size:clamp(34px,5.2vw,56px)}h1 em{font-style:normal;color:var(--coi)}
+h2{font-size:clamp(24px,3.2vw,32px)}h3{font-size:18px}
 p{margin:0 0 .9em;max-width:68ch}
-a{color:var(--coi)}
-.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+a{color:var(--coi);text-decoration:none}a:hover{text-decoration:underline}
+.band{padding-block:clamp(32px,5vw,64px);padding-inline:max(5vw,16px);border-top:1px solid var(--line)}
 .in{max-width:1240px;margin:0 auto}
-.strip{background:var(--co);color:#fff;padding:12px max(5vw,16px);font:500 15px/1.4 "Space Grotesk",Inter,sans-serif}
-.strip .in{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,48px);align-items:center}
+.strip{position:sticky;top:0;z-index:5;background:rgba(6,10,16,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);color:var(--mut);padding:10px max(5vw,16px);font:500 13px/1.4 var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.strip .in{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;align-items:center}
+.live{color:var(--coi)}.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--coi);margin-right:8px;box-shadow:0 0 8px var(--coi);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}
+header.band{border-top:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.eyebrow{font:500 13px var(--mono);color:var(--cy);letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px}
 .lead{font-size:18px;color:var(--mut)}
-.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:20px 0}
-.kpi{background:var(--bg);padding:12px 14px}
-.kpi b{display:block;font:600 30px/1.1 "Space Grotesk",Inter,sans-serif;color:var(--coi)}
-.kpi span{font-size:14px;color:var(--mut)}
-.nav{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:15px}
-.zone{background:var(--zone)}
-.mod{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,3vw,40px);align-items:start}
-.tag{font-size:14px;color:var(--mut);margin-bottom:6px}
-.panel{background:var(--bg);border:1px solid var(--line);padding:16px}
-.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;margin:10px 0}
-.ctl label{font-size:15px}.ctl output{font:600 15px "Space Grotesk",Inter,sans-serif;text-align:right}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0}
+.kpi,.out div{position:relative;background:var(--panel);border:1px solid var(--line);padding:12px 14px}
+.kpi::before,.out div::before{content:"";position:absolute;left:-1px;top:-1px;width:10px;height:10px;border-left:2px solid var(--coi);border-top:2px solid var(--coi)}
+.kpi b{display:block;font:600 30px/1.1 var(--mono);color:var(--coi);text-shadow:0 0 18px rgba(46,230,166,.35)}
+.kpi span,.out span{font:13px/1.4 var(--mono);color:var(--mut)}
+.nav{display:flex;gap:8px;flex-wrap:wrap;font:13px var(--mono)}
+.nav a{border:1px solid var(--line);padding:6px 10px;color:var(--ink);background:var(--panel)}
+.nav a:hover{border-color:var(--coi);color:var(--coi);text-decoration:none}
+.zone{background:rgba(8,16,26,.75)}
+.mod{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.tag{font:500 13px var(--mono);color:var(--cy);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
+.tag::before{content:"// "}
+.panel{position:relative;background:var(--panel);border:1px solid var(--line);padding:18px;box-shadow:0 0 0 1px rgba(46,230,166,.04),0 20px 40px -24px rgba(0,0,0,.8)}
+.panel::before,.panel::after{content:"";position:absolute;width:14px;height:14px;border-color:var(--coi);border-style:solid}
+.panel::before{left:-1px;top:-1px;border-width:2px 0 0 2px}.panel::after{right:-1px;bottom:-1px;border-width:0 2px 2px 0}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;margin:12px 0}
+.ctl label{font-size:14px;color:var(--mut)}.ctl output{font:600 14px var(--mono);text-align:right;color:var(--coi)}
 .ctl input{grid-column:1/-1;width:100%;height:30px;accent-color:var(--co)}
-.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:14px 0}
-.out div{background:var(--bg);padding:10px 12px}
-.out b{display:block;font:600 24px/1.15 "Space Grotesk",Inter,sans-serif}
-.out span{font-size:13px;color:var(--mut)}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:14px 0}
+.out div{background:var(--bg)}
+.out b{display:block;font:600 22px/1.2 var(--mono)}
 .bad{color:var(--bad)}.good{color:var(--coi)}
-button{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border:1px solid var(--co);background:var(--bg);color:var(--coi);cursor:pointer}
-button.pri{background:var(--co);color:#fff}
-button:focus-visible,input:focus-visible{outline:3px solid var(--coi);outline-offset:2px}
+button{font:600 13px var(--mono);text-transform:uppercase;letter-spacing:.05em;min-height:44px;padding:8px 14px;border:1px solid var(--co);background:transparent;color:var(--coi);cursor:pointer}
+button:hover{background:rgba(46,230,166,.1)}
+button.pri{background:var(--co);color:#03140d}button.pri:hover{background:#5cf0bd}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-svg{display:block;width:100%;font:13px Inter,sans-serif}
+svg{display:block;width:100%;font:12px var(--mono)}
 svg text{fill:var(--mut)}svg .k{fill:var(--ink)}
-.f{font-size:15px;background:var(--zone);padding:8px 12px;border-left:3px solid var(--co);margin:0 0 .9em;overflow-wrap:anywhere}
+.f{font:14px/1.5 var(--mono);color:var(--ink);background:var(--panel);padding:10px 14px;border:1px solid var(--line);border-left:3px solid var(--coi);margin:0 0 .9em;overflow-wrap:anywhere}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
-th{font-weight:600}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--cy)}
 .note{font-size:14px;color:var(--mut)}
-footer{border-top:1px solid var(--line)}
+footer.band .in{font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+#sweep{transform-origin:220px 220px;animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#sweep,.live::before{animation:none}}
 @media(max-width:860px){.hero,.mod{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div class="strip"><div class="in"><span>IMSE 317 / BENG 364 final project</span><span>Adam</span></div></div>
+<div class="strip"><div class="in"><span>IMSE 317 / BENG 364 · final project</span><span class="live">Adam · detection model live</span></div></div>
 
 <header class="band"><div class="in hero">
 <div>
-<h1>Spotting a small drone in radar noise</h1>
+<div class="eyebrow">Counter-drone radar · detection theory</div>
+<h1>Spotting a small drone in <em>radar noise</em></h1>
 <p class="lead">A counter-drone radar has to decide, cell by cell, whether a faint echo is a drone or just noise. This page works through that decision with course probability: the normal and exponential distributions, expected values, the Central Limit Theorem, Bayes' theorem and the binomial distribution. Every number is computed live, and you can change the inputs.</p>
 <div class="kpis">
 <div class="kpi"><b id="k1"></b><span>chance of detecting the drone on one scan</span></div>
@@ -74,15 +89,15 @@ footer{border-top:1px solid var(--line)}
 <div class="nav"><a href="#threshold">Threshold</a><a href="#pulses">Pulse integration</a><a href="#bayes">Real or false</a><a href="#track">Track confirmation</a><a href="#fluct">Flickering echo</a><a href="#noise">Added noise</a><a href="#about">About</a></div>
 </div>
 <svg id="scope" viewBox="0 0 440 470" role="img" aria-label="Radar display with one drone echo among noise">
-<defs><radialGradient id="sg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#0d2a52"/><stop offset="1" stop-color="#050c1c"/></radialGradient>
-<linearGradient id="sw" x1="0" x2="1"><stop offset="0" stop-color="#5b8cff" stop-opacity="0"/><stop offset="1" stop-color="#5b8cff" stop-opacity=".55"/></linearGradient></defs>
-<circle cx="220" cy="220" r="210" fill="#1b2233"/><circle cx="220" cy="220" r="196" fill="url(#sg)"/>
-<g fill="none" stroke="#2c4a80" stroke-width="1">
+<defs><radialGradient id="sg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#06281e"/><stop offset="1" stop-color="#020a08"/></radialGradient>
+<linearGradient id="sw" x1="0" x2="1"><stop offset="0" stop-color="#2ee6a6" stop-opacity="0"/><stop offset="1" stop-color="#2ee6a6" stop-opacity=".55"/></linearGradient></defs>
+<circle cx="220" cy="220" r="210" fill="#0d1a17" stroke="#1d3a30"/><circle cx="220" cy="220" r="196" fill="url(#sg)"/>
+<g fill="none" stroke="#1b4d3c" stroke-width="1">
 <circle cx="220" cy="220" r="49"/><circle cx="220" cy="220" r="98"/><circle cx="220" cy="220" r="147"/>
 <line x1="24" y1="220" x2="416" y2="220"/><line x1="220" y1="24" x2="220" y2="416"/></g>
 <path id="sweep" d="M220 220 L220 24 A196 196 0 0 1 358.6 81.4 Z" fill="url(#sw)"/>
 <g id="dots"></g>
-<g transform="translate(300 128)"><circle r="7" fill="#ff6f63"/><circle r="15" fill="none" stroke="#ff6f63" stroke-width="2"/>
+<g transform="translate(300 128)"><circle r="7" fill="#ff5f56"/><circle r="15" fill="none" stroke="#ff5f56" stroke-width="2"/>
 <text x="20" y="5" fill="#ffd2cd" font-size="14">drone?</text></g>
 <text x="220" y="460" text-anchor="middle" fill="var(--mut)" font-size="12">Each dot is a threshold crossing; most are noise</text>
 </svg>
@@ -283,7 +298,7 @@ function drawD(){
  const ks=Array.from({length:S.N+1},(_,k)=>k);
  plot($('pd'),{x0:-.5,x1:S.N+.5,y0:0,y1:1,xl:'Scans out of N with a detection (drone present)',xt:ks,yf:v=>pc(v,0),yt:[0,.25,.5,.75,1],draw:(sx,sy)=>{
   const bw=Math.max(4,(sx(1)-sx(0))*.6);
-  return ks.map(k=>{const v=bpmf(k,S.N,S.pd);return`<rect x="${sx(k)-bw/2}" y="${sy(v)}" width="${bw}" height="${sy(0)-sy(v)}" fill="${k>=S.M?'var(--co)':'var(--grey)'}"/><text x="${sx(k)}" y="${sy(v)-5}" text-anchor="middle" class="k">${v>=.005?pc(v,0):''}</text>`}).join('')+`<text x="${sx(S.M)-bw/2-4}" y="${sy(.95)}" text-anchor="end">blue: confirmed (≥ ${S.M})</text>`}});
+  return ks.map(k=>{const v=bpmf(k,S.N,S.pd);return`<rect x="${sx(k)-bw/2}" y="${sy(v)}" width="${bw}" height="${sy(0)-sy(v)}" fill="${k>=S.M?'var(--co)':'var(--grey)'}"/><text x="${sx(k)}" y="${sy(v)-5}" text-anchor="middle" class="k">${v>=.005?pc(v,0):''}</text>`}).join('')+`<text x="${sx(S.M)-bw/2-4}" y="${sy(.95)}" text-anchor="end">green: confirmed (≥ ${S.M})</text>`}});
 }
 function drawE(){
  $('jno').textContent=S.jn.toFixed(1)+' dB';$('ed').textContent=S.dj.toFixed(2);$('ep').textContent=pc(S.pdj);$('eq').textContent=pc(S.pd);
@@ -305,12 +320,12 @@ function drawF(){
  plot($('pf2'),{x0:0,x1:25,y0:0,y1:1,xl:'Average SNR after integration (dB)',yf:v=>pc(v,0),yt:[0,.5,1],draw:(sx,sy)=>{
   let a='',b='';for(let i=0;i<=100;i++){const db=25*i/100,d=Math.sqrt(10**(db/10));a+=(i?'L':'M')+sx(db)+','+sy(Q(S.T-d));b+=(i?'L':'M')+sx(db)+','+sy(pdFl(d))}
   const db0=20*Math.log10(S.d);
-  return`<path d="${a}" fill="none" stroke="var(--grey)" stroke-width="2.5"/><path d="${b}" fill="none" stroke="var(--coi)" stroke-width="2.5"/><text x="${sx(17)}" y="${sy(1)-5}">steady</text><text x="${sx(24)}" y="${sy(Math.min(.9,pdFl(Math.sqrt(10**2.4))))+18}" text-anchor="end" class="k">flickering</text>${db0<=25?`<line x1="${sx(db0)}" x2="${sx(db0)}" y1="${sy(0)}" y2="${sy(1)}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${sx(db0)-5}" y="${sy(.95)}" text-anchor="end">current settings</text>`:''}`}});
+  return`<path d="${a}" fill="none" stroke="var(--grey)" stroke-width="2.5"/><path d="${b}" fill="none" stroke="var(--coi)" stroke-width="2.5"/><text x="${sx(17)}" y="${sy(1)-5}">steady</text><text x="${sx(24)}" y="${sy(Math.min(.9,pdFl(Math.sqrt(10**2.4))))+34}" text-anchor="end" class="k">flickering</text>${db0<=25?`<line x1="${sx(db0)}" x2="${sx(db0)}" y1="${sy(0)}" y2="${sy(1)}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${sx(db0)-5}" y="${sy(.95)}" text-anchor="end">current settings</text>`:''}`}});
 }
 $('fs').onclick=()=>{seed=Math.floor(Math.random()*1e9);const m=S.d*S.d;let h=0;const K=10000;
  for(let i=0;i<K;i++){const p=-m*Math.log(1-rnd());const u1=rnd()||1e-12,u2=rnd();const z=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);if(Math.sqrt(p)+z>S.T)h++}
  $('fm').textContent=pc(h/K)};
-function scope(){seed=11;$('dots').innerHTML=Array.from({length:22},()=>{const r=30+rnd()*160,a=rnd()*2*Math.PI;return`<circle cx="${220+r*Math.cos(a)}" cy="${220+r*Math.sin(a)}" r="${2+rnd()*2}" fill="#7ea6ff" opacity="${.35+rnd()*.5}"/>`}).join('')}
+function scope(){seed=11;$('dots').innerHTML=Array.from({length:22},()=>{const r=30+rnd()*160,a=rnd()*2*Math.PI;return`<circle cx="${220+r*Math.cos(a)}" cy="${220+r*Math.sin(a)}" r="${2+rnd()*2}" fill="#7dffcf" opacity="${.35+rnd()*.5}"/>`}).join('')}
 function all(){state();drawA();drawB();drawC();drawD();drawF();drawE();$('fm').textContent='—';
  $('k1').textContent=pc(S.pd);const fa=S.pfa*S.cells;$('k2').textContent=fa<.1?fa.toFixed(3):fa.toFixed(1);$('k3').textContent=pc(S.ppv);$('k4').textContent=pc(S.conf)}
 ['pfa','snr','np','cells','tn','tm','jn'].forEach(i=>$(i).addEventListener('input',all));
